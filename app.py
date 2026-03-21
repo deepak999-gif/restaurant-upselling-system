@@ -8,7 +8,15 @@ import qrcode
 import socket
 import uuid
 
-from database import analytics_summary, create_or_update_order, init_db, log_recommendation_shown, set_recommendation_acceptance
+from database import (
+    analytics_summary,
+    create_or_update_order,
+    init_db,
+    list_orders,
+    list_recommendation_events,
+    log_recommendation_shown,
+    set_recommendation_acceptance,
+)
 from menu_data import MENU_ITEMS
 from recommendation import build_recommendations
 
@@ -104,6 +112,16 @@ def offer_decision(decision: OfferDecision):
 @app.get("/analytics")
 def analytics():
     return analytics_summary()
+
+
+@app.get("/analytics/orders")
+def analytics_orders():
+    return {"orders": list_orders()}
+
+
+@app.get("/analytics/events")
+def analytics_events():
+    return {"events": list_recommendation_events()}
 
 
 @app.get("/qr-image")

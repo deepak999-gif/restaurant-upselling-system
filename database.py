@@ -155,3 +155,39 @@ def analytics_summary():
         "generated_revenue": round(generated_revenue, 2),
         "platform_fee_at_10_percent": round(generated_revenue * 0.10, 2),
     }
+
+
+def list_orders():
+    with closing(get_connection()) as connection:
+        rows = connection.execute(
+            """
+            SELECT order_id, table_session_id, selected_original_dishes, created_at, updated_at
+            FROM orders
+            ORDER BY created_at DESC
+            """
+        ).fetchall()
+
+    return [dict(row) for row in rows]
+
+
+def list_recommendation_events():
+    with closing(get_connection()) as connection:
+        rows = connection.execute(
+            """
+            SELECT
+                event_id,
+                order_id,
+                table_session_id,
+                selected_original_dishes,
+                recommendation_shown,
+                recommendation_accepted,
+                recommended_item_price,
+                free_item_offered,
+                shown_at,
+                accepted_at
+            FROM recommendation_events
+            ORDER BY shown_at DESC
+            """
+        ).fetchall()
+
+    return [dict(row) for row in rows]
