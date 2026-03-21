@@ -4,6 +4,10 @@ import "./App.css";
 const API_BASE_URL = (process.env.REACT_APP_API_BASE_URL || "").replace(/\/$/, "");
 const apiUrl = (path) => `${API_BASE_URL}${path}`;
 const formatPrice = (value) => `Rs. ${Number(value || 0).toFixed(0)}`;
+const createSessionId = () =>
+  (typeof crypto !== "undefined" && crypto.randomUUID
+    ? crypto.randomUUID()
+    : `session-${Date.now()}-${Math.random().toString(16).slice(2)}`);
 
 function ScratchCard({
   eyebrow,
@@ -242,12 +246,22 @@ function App() {
   const [screenError, setScreenError] = useState("");
   const [recommendedOffer, setRecommendedOffer] = useState(null);
   const [acceptedOffer, setAcceptedOffer] = useState(false);
+  const [orderId, setOrderId] = useState("");
+  const [tableSessionId, setTableSessionId] = useState("");
+  const [recommendationEventId, setRecommendationEventId] = useState("");
   const [recommendationLoading, setRecommendationLoading] = useState(false);
   const [freeLoading, setFreeLoading] = useState(false);
   const [recommendationError, setRecommendationError] = useState("");
   const [freeError, setFreeError] = useState("");
   const [recommendationResetKey, setRecommendationResetKey] = useState(0);
   const [freeResetKey, setFreeResetKey] = useState(0);
+
+  useEffect(() => {
+    const storedSessionId = window.sessionStorage.getItem("restaurant_table_session_id");
+    const nextSessionId = storedSessionId || createSessionId();
+    window.sessionStorage.setItem("restaurant_table_session_id", nextSessionId);
+    setTableSessionId(nextSessionId);
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -311,6 +325,7 @@ function App() {
   const resetOfferFlow = () => {
     setRecommendedOffer(null);
     setAcceptedOffer(false);
+    setRecommendationEventId("");
     setRecommendationError("");
     setFreeError("");
     setRecommendationLoading(false);
@@ -343,7 +358,11 @@ function App() {
       const response = await fetch(apiUrl("/recommend"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ items: selectedItems }),
+        body: JSON.stringify({
+          items: selectedItems,
+          order_id: orderId || null,
+          table_session_id: tableSessionId || null,
+        }),
       });
 
       if (!response.ok) {
@@ -351,6 +370,9 @@ function App() {
       }
 
       const data = await response.json();
+      setOrderId(data.order_id || "");
+      setTableSessionId(data.table_session_id || tableSessionId);
+      setRecommendationEventId(data.recommendation_event_id || "");
       setRecommendedOffer((data.recommendations || [])[0] || null);
       setAcceptedOffer(false);
       setFreeResetKey((value) => value + 1);
@@ -389,6 +411,28 @@ function App() {
       setFreeError("Could not fetch free item.");
     } finally {
       setFreeLoading(false);
+    }
+  };
+
+  const toggleAcceptedOffer = async () => {
+    const nextAccepted = !acceptedOffer;
+    setAcceptedOffer(nextAccepted);
+
+    if (!recommendationEventId) {
+      return;
+    }
+
+    try {
+      await fetch(apiUrl("/offer/decision"), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          event_id: recommendationEventId,
+          accepted: nextAccepted,
+        }),
+      });
+    } catch {
+      // Keep customer flow smooth even if analytics logging fails.
     }
   };
 
@@ -560,7 +604,7 @@ function App() {
           <button
             type="button"
             className={`offer-button ${acceptedOffer ? "offer-button--selected" : ""}`}
-            onClick={() => setAcceptedOffer((value) => !value)}
+            onClick={toggleAcceptedOffer}
           >
             {acceptedOffer ? "Recommendation added to order" : "Add recommendation to order"}
           </button>

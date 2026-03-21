@@ -6,7 +6,9 @@ import io
 import os
 import qrcode
 import socket
+import uuid
 
+from database import analytics_summary, create_or_update_order, init_db, log_recommendation_shown, set_recommendation_acceptance
 from menu_data import MENU_ITEMS
 from recommendation import build_recommendations
 
@@ -24,6 +26,17 @@ class Order(BaseModel):
     items: list[str]
 
 
+class RecommendationRequest(BaseModel):
+    items: list[str]
+    order_id: str | None = None
+    table_session_id: str | None = None
+
+
+class OfferDecision(BaseModel):
+    event_id: str
+    accepted: bool
+
+
 def get_local_ip():
     sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     try:
@@ -39,6 +52,11 @@ def get_frontend_url():
     return os.getenv("FRONTEND_URL") or f"http://{get_local_ip()}:3000"
 
 
+@app.on_event("startup")
+def startup_event():
+    init_db()
+
+
 @app.get("/")
 def health_check():
     return {"status": "ok"}
@@ -48,8 +66,26 @@ def get_menu():
     return MENU_ITEMS
 
 @app.post("/recommend")
-def recommend(order: Order):
-    return build_recommendations(order.items)
+def recommend(order: RecommendationRequest):
+    table_session_id = order.table_session_id or str(uuid.uuid4())
+    order_id = create_or_update_order(order.items, table_session_id, order.order_id)
+    result = build_recommendations(order.items)
+
+    event_id = None
+    if result["recommendations"]:
+        event_id = log_recommendation_shown(
+            order_id,
+            table_session_id,
+            order.items,
+            result["recommendations"][0],
+        )
+
+    return {
+        **result,
+        "order_id": order_id,
+        "table_session_id": table_session_id,
+        "recommendation_event_id": event_id,
+    }
 
 @app.post("/free")
 def free_item(order: Order):
@@ -57,6 +93,17 @@ def free_item(order: Order):
     if not recommendations:
         return {"free": None}
     return {"free": recommendations[0]["free_item"]}
+
+
+@app.post("/offer/decision")
+def offer_decision(decision: OfferDecision):
+    set_recommendation_acceptance(decision.event_id, decision.accepted)
+    return {"status": "saved", "accepted": decision.accepted}
+
+
+@app.get("/analytics")
+def analytics():
+    return analytics_summary()
 
 
 @app.get("/qr-image")
