@@ -4,9 +4,10 @@ from fastapi.responses import HTMLResponse, StreamingResponse
 from pydantic import BaseModel
 import io
 import os
-import pandas as pd
 import qrcode
 import socket
+
+from menu_data import MENU_ITEMS, build_recommendations
 
 app = FastAPI()
 
@@ -18,21 +19,8 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Load menu
-menu = pd.read_csv("menu.csv")
-
-# Recommendation dictionaries
-recommendations = {
-    "Burger": "Cheese Fries",
-    "Pizza": "Garlic Bread"
-}
-free_items = {
-    "Cheese Fries": "Coke",
-    "Garlic Bread": "Ice Cream"
-}
-
 class Order(BaseModel):
-    items: list
+    items: list[str]
 
 
 def get_local_ip():
@@ -56,17 +44,18 @@ def health_check():
 
 @app.get("/menu")
 def get_menu():
-    return menu.to_dict(orient="records")
+    return MENU_ITEMS
 
 @app.post("/recommend")
 def recommend(order: Order):
-    rec = next((recommendations[item] for item in order.items if item in recommendations), None)
-    return {"recommended": rec}
+    return build_recommendations(order.items)
 
 @app.post("/free")
 def free_item(order: Order):
-    free = next((free_items[item] for item in order.items if item in free_items), None)
-    return {"free": free}
+    recommendations = build_recommendations(order.items, limit=1)["recommendations"]
+    if not recommendations:
+        return {"free": None}
+    return {"free": recommendations[0]["free_item"]}
 
 
 @app.get("/qr-image")

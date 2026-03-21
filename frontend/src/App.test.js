@@ -7,15 +7,41 @@ beforeEach(() => {
       return Promise.resolve({
         ok: true,
         json: async () => [
-          { item: "Burger", price: 120, category: "Main" },
-          { item: "Pizza", price: 250, category: "Main" },
+          { item: "Masala Dosa", price: 200, section: "South Indian", role: "south_indian_main", cuisine: "south_indian" },
+          { item: "Paneer Butter Masala", price: 340, section: "Indian Main Course", role: "main_curry", cuisine: "indian" },
         ],
+      });
+    }
+
+    if (String(url).includes("/recommend")) {
+      return Promise.resolve({
+        ok: true,
+        json: async () => ({
+          basket: {
+            selected_count: 1,
+            selected_total: 200,
+            sections: ["South Indian"],
+            cuisines: ["south_indian"],
+          },
+          recommendations: [
+            {
+              addon: "Plain Idli (2 pcs)",
+              addon_price: 170,
+              free_item: "Extra Coconut Chutney",
+              free_item_est_cost: 10,
+              gross_margin_value: 120,
+              estimated_profit_after_free: 110,
+              strategy_tag: "Cuisine-matched add-on",
+              reason: "A South Indian side adds variety while staying consistent with the chosen cuisine.",
+            },
+          ],
+        }),
       });
     }
 
     return Promise.resolve({
       ok: true,
-      json: async () => ({ recommended: [], free: [] }),
+      json: async () => ({}),
     });
   });
 });
@@ -24,18 +50,18 @@ afterEach(() => {
   jest.resetAllMocks();
 });
 
-test("renders the scratch dining experience", async () => {
+test("renders the restaurant offer engine", async () => {
   render(<App />);
 
   expect(
     screen.getByRole("heading", {
-      name: /turn your menu into a playful reward experience/i,
+      name: /recommend profitable add-ons with a free delight/i,
     })
   ).toBeInTheDocument();
 
   await waitFor(() => {
-    expect(screen.getByText(/burger/i)).toBeInTheDocument();
+    expect(screen.getByText(/masala dosa/i)).toBeInTheDocument();
   });
 
-  expect(screen.getByText(/reveal your perfect add-on/i)).toBeInTheDocument();
+  expect(screen.getByText(/build the customer basket/i)).toBeInTheDocument();
 });

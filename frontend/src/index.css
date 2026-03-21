@@ -1,10 +1,10 @@
 :root {
-  --bg-top: #f7c58a;
-  --bg-bottom: #f3a56a;
-  --panel-bg: #fff6ec;
-  --text-main: #3f2415;
-  --text-soft: #69432b;
-  --text-muted: #8c5d3c;
+  --bg-top: #f6ca7b;
+  --bg-bottom: #d98646;
+  --panel-bg: #fff5e8;
+  --text-main: #341c0f;
+  --text-soft: #5e3d28;
+  --text-muted: #8a5b3a;
 }
 
 * {
@@ -17,10 +17,11 @@ html {
 
 body {
   margin: 0;
-  font-family: "Trebuchet MS", "Segoe UI", sans-serif;
+  font-family: "Segoe UI", "Trebuchet MS", sans-serif;
   background:
-    radial-gradient(circle at top left, rgba(255, 244, 223, 0.72), transparent 28%),
-    radial-gradient(circle at top right, rgba(255, 225, 194, 0.55), transparent 24%),
+    radial-gradient(circle at top left, rgba(255, 247, 225, 0.7), transparent 26%),
+    radial-gradient(circle at top right, rgba(255, 228, 178, 0.48), transparent 24%),
+    radial-gradient(circle at bottom right, rgba(129, 46, 11, 0.12), transparent 26%),
     linear-gradient(180deg, var(--bg-top), var(--bg-bottom));
   background-attachment: fixed;
   -webkit-font-smoothing: antialiased;
