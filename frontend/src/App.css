@@ -224,12 +224,14 @@
 .menu-rail {
   display: grid;
   grid-auto-flow: column;
-  grid-auto-columns: minmax(220px, 260px);
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  grid-auto-columns: minmax(220px, 250px);
   gap: 16px;
   overflow-x: auto;
   padding-bottom: 10px;
   scroll-snap-type: x mandatory;
   scrollbar-width: thin;
+  align-items: stretch;
 }
 
 .menu-rail::-webkit-scrollbar {
@@ -253,7 +255,7 @@
 }
 
 .menu-card--rail {
-  min-height: 210px;
+  min-height: 190px;
   scroll-snap-align: start;
   box-shadow: 0 14px 28px rgba(111, 62, 27, 0.08);
 }
@@ -556,7 +558,8 @@
   }
 
   .menu-rail {
-    grid-auto-columns: minmax(80vw, 80vw);
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+    grid-auto-columns: minmax(76vw, 76vw);
   }
 
   .menu-lane__actions {

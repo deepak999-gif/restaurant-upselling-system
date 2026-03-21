@@ -123,7 +123,7 @@ function ScratchCard({
       }
     }
 
-    if (transparentPixels / totalPixels > 0.24) {
+    if (transparentPixels / totalPixels > 0.2) {
       setRevealed(true);
     }
   };
