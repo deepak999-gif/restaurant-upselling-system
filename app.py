@@ -9,12 +9,15 @@ import socket
 import uuid
 
 from database import (
+    DEFAULT_RESTAURANT_ID,
     analytics_summary,
     create_or_update_order,
     init_db,
     list_orders,
     list_recommendation_events,
+    list_restaurants,
     log_recommendation_shown,
+    owner_accounts_for_restaurant,
     set_recommendation_acceptance,
 )
 from menu_data import MENU_ITEMS
@@ -38,6 +41,7 @@ class RecommendationRequest(BaseModel):
     items: list[str]
     order_id: str | None = None
     table_session_id: str | None = None
+    restaurant_id: str | None = None
 
 
 class OfferDecision(BaseModel):
@@ -75,14 +79,16 @@ def get_menu():
 
 @app.post("/recommend")
 def recommend(order: RecommendationRequest):
+    restaurant_id = order.restaurant_id or DEFAULT_RESTAURANT_ID
     table_session_id = order.table_session_id or str(uuid.uuid4())
-    order_id = create_or_update_order(order.items, table_session_id, order.order_id)
+    order_id = create_or_update_order(order.items, table_session_id, restaurant_id, order.order_id)
     result = build_recommendations(order.items)
 
     event_id = None
     if result["recommendations"]:
         event_id = log_recommendation_shown(
             order_id,
+            restaurant_id,
             table_session_id,
             order.items,
             result["recommendations"][0],
@@ -91,6 +97,7 @@ def recommend(order: RecommendationRequest):
     return {
         **result,
         "order_id": order_id,
+        "restaurant_id": restaurant_id,
         "table_session_id": table_session_id,
         "recommendation_event_id": event_id,
     }
@@ -110,18 +117,28 @@ def offer_decision(decision: OfferDecision):
 
 
 @app.get("/analytics")
-def analytics():
-    return analytics_summary()
+def analytics(restaurant_id: str | None = None):
+    return analytics_summary(restaurant_id)
 
 
 @app.get("/analytics/orders")
-def analytics_orders():
-    return {"orders": list_orders()}
+def analytics_orders(restaurant_id: str | None = None):
+    return {"orders": list_orders(restaurant_id)}
 
 
 @app.get("/analytics/events")
-def analytics_events():
-    return {"events": list_recommendation_events()}
+def analytics_events(restaurant_id: str | None = None):
+    return {"events": list_recommendation_events(restaurant_id)}
+
+
+@app.get("/admin/restaurants")
+def admin_restaurants():
+    return {"restaurants": list_restaurants()}
+
+
+@app.get("/admin/owners")
+def admin_owners(restaurant_id: str | None = None):
+    return {"owners": owner_accounts_for_restaurant(restaurant_id)}
 
 
 @app.get("/qr-image")

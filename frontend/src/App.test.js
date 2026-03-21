@@ -60,8 +60,8 @@ test("renders the restaurant offer engine", async () => {
   ).toBeInTheDocument();
 
   await waitFor(() => {
-    expect(screen.getByText(/masala dosa/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/south indian/i).length).toBeGreaterThan(0);
   });
 
-  expect(screen.getByText(/choose your dishes/i)).toBeInTheDocument();
+  expect(screen.getByText(/choose your dishes with a sideways swipe/i)).toBeInTheDocument();
 });

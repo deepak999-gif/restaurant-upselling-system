@@ -239,6 +239,7 @@ function ScratchCard({
 }
 
 function App() {
+  const menuRailRef = useRef(null);
   const [menu, setMenu] = useState([]);
   const [selectedItems, setSelectedItems] = useState([]);
   const [activeSection, setActiveSection] = useState("All");
@@ -321,6 +322,13 @@ function App() {
   }, [menu]);
 
   const getPrice = (item) => priceMap[item] ?? 0;
+  const visibleItems = groupedMenu[activeSection] || [];
+
+  useEffect(() => {
+    if (activeSection !== "All" && menuRailRef.current) {
+      menuRailRef.current.scrollTo({ left: 0, behavior: "smooth" });
+    }
+  }, [activeSection]);
 
   const resetOfferFlow = () => {
     setRecommendedOffer(null);
@@ -480,7 +488,7 @@ function App() {
         <div className="panel-top">
           <div>
             <p className="section-heading__eyebrow">Menu</p>
-            <h2>Choose your dishes</h2>
+            <h2>Choose your dishes with a sideways swipe</h2>
           </div>
 
           <input
@@ -507,32 +515,71 @@ function App() {
 
         {screenError && <p className="app-error">{screenError}</p>}
 
-        {Object.entries(groupedMenu).map(([section, items]) => (
-          <div key={section} className="menu-section">
-            <div className="menu-section__top">
-              <h3>{section}</h3>
-              <span>{items.length} items</span>
+        {activeSection === "All" ? (
+          <div className="menu-overview">
+            {Object.entries(groupedMenu).map(([section, items]) => (
+              <button
+                key={section}
+                type="button"
+                className="overview-card"
+                onClick={() => setActiveSection(section)}
+              >
+                <span>{section}</span>
+                <strong>{items.length} dishes</strong>
+                <p>Open this lane to swipe through dishes.</p>
+              </button>
+            ))}
+          </div>
+        ) : (
+          <div className="menu-lane">
+            <div className="menu-lane__top">
+              <div>
+                <h3>{activeSection}</h3>
+                <span>{visibleItems.length} dishes in this lane</span>
+              </div>
+              <div className="menu-lane__actions">
+                <button
+                  type="button"
+                  className="lane-button"
+                  onClick={() => menuRailRef.current?.scrollBy({ left: -320, behavior: "smooth" })}
+                >
+                  Scroll left
+                </button>
+                <button
+                  type="button"
+                  className="lane-button"
+                  onClick={() => menuRailRef.current?.scrollBy({ left: 320, behavior: "smooth" })}
+                >
+                  Scroll right
+                </button>
+              </div>
             </div>
 
-            <div className="menu-grid">
-              {items.map((item) => {
+            <div className="menu-rail-hint">
+              Swipe sideways on mobile or use the buttons to browse dishes quickly.
+            </div>
+
+            <div ref={menuRailRef} className="menu-rail">
+              {visibleItems.map((item) => {
                 const checked = selectedItems.includes(item.item);
 
                 return (
-                  <label key={item.item} className={`menu-card ${checked ? "menu-card--selected" : ""}`}>
+                  <label key={item.item} className={`menu-card menu-card--rail ${checked ? "menu-card--selected" : ""}`}>
                     <input
                       type="checkbox"
                       checked={checked}
                       onChange={() => handleSelect(item.item)}
                     />
+                    <span className="menu-card__mini-tag">{item.cuisine.replaceAll("_", " ")}</span>
                     <strong>{item.item}</strong>
                     <span className="menu-card__price">{formatPrice(item.price)}</span>
+                    <span className="menu-card__hint">{checked ? "Added to your order" : "Tap to add this dish"}</span>
                   </label>
                 );
               })}
             </div>
           </div>
-        ))}
+        )}
       </section>
 
       <section className="scratch-grid">
