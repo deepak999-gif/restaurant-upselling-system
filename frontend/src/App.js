@@ -1,22 +1,253 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import "./App.css";
 
 const API_BASE_URL = (process.env.REACT_APP_API_BASE_URL || "").replace(/\/$/, "");
 const apiUrl = (path) => `${API_BASE_URL}${path}`;
 const formatPrice = (value) => `Rs. ${Number(value || 0).toFixed(0)}`;
 
+function ScratchCard({
+  eyebrow,
+  title,
+  description,
+  locked,
+  lockedMessage,
+  content,
+  loading,
+  error,
+  emptyMessage,
+  coverLabel,
+  coverAccent,
+  onScratchStart,
+  resetKey,
+}) {
+  const canvasRef = useRef(null);
+  const containerRef = useRef(null);
+  const scratchingRef = useRef(false);
+  const startedRef = useRef(false);
+  const measureRef = useRef(0);
+  const [revealed, setRevealed] = useState(false);
+
+  useEffect(() => {
+    setRevealed(false);
+    scratchingRef.current = false;
+    startedRef.current = false;
+  }, [resetKey]);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    const container = containerRef.current;
+
+    if (!canvas || !container || locked || revealed) {
+      return undefined;
+    }
+
+    const context = canvas.getContext("2d");
+    if (!context) {
+      return undefined;
+    }
+
+    const drawCover = () => {
+      const rect = container.getBoundingClientRect();
+      const ratio = window.devicePixelRatio || 1;
+      const width = Math.max(rect.width, 1);
+      const height = Math.max(rect.height, 1);
+
+      canvas.width = width * ratio;
+      canvas.height = height * ratio;
+      canvas.style.width = `${width}px`;
+      canvas.style.height = `${height}px`;
+
+      context.setTransform(ratio, 0, 0, ratio, 0, 0);
+      context.globalCompositeOperation = "source-over";
+
+      const gradient = context.createLinearGradient(0, 0, width, height);
+      gradient.addColorStop(0, "#f3e5ca");
+      gradient.addColorStop(0.5, "#dbc093");
+      gradient.addColorStop(1, coverAccent);
+
+      context.fillStyle = gradient;
+      context.fillRect(0, 0, width, height);
+
+      context.fillStyle = "rgba(255, 255, 255, 0.2)";
+      for (let i = -height; i < width; i += 24) {
+        context.fillRect(i, 0, 8, height);
+      }
+
+      context.fillStyle = "rgba(82, 46, 18, 0.92)";
+      context.textAlign = "center";
+      context.textBaseline = "middle";
+      context.font = "700 22px Georgia, serif";
+      context.fillText(coverLabel, width / 2, height / 2 - 8);
+
+      context.font = "600 12px Segoe UI, sans-serif";
+      context.fillText("Scratch to reveal", width / 2, height / 2 + 22);
+    };
+
+    drawCover();
+    window.addEventListener("resize", drawCover);
+
+    return () => {
+      window.removeEventListener("resize", drawCover);
+    };
+  }, [coverAccent, coverLabel, locked, resetKey, revealed]);
+
+  const measureReveal = () => {
+    const now = Date.now();
+    if (now - measureRef.current < 140) {
+      return;
+    }
+
+    measureRef.current = now;
+
+    const canvas = canvasRef.current;
+    if (!canvas) {
+      return;
+    }
+
+    const context = canvas.getContext("2d", { willReadFrequently: true });
+    if (!context) {
+      return;
+    }
+
+    const { data, width, height } = context.getImageData(0, 0, canvas.width, canvas.height);
+    let transparentPixels = 0;
+    const totalPixels = width * height;
+
+    for (let index = 3; index < data.length; index += 4) {
+      if (data[index] === 0) {
+        transparentPixels += 1;
+      }
+    }
+
+    if (transparentPixels / totalPixels > 0.24) {
+      setRevealed(true);
+    }
+  };
+
+  const scratch = (event) => {
+    const canvas = canvasRef.current;
+    if (!canvas || locked || revealed) {
+      return;
+    }
+
+    const context = canvas.getContext("2d");
+    if (!context) {
+      return;
+    }
+
+    const rect = canvas.getBoundingClientRect();
+    const x = event.clientX - rect.left;
+    const y = event.clientY - rect.top;
+
+    context.globalCompositeOperation = "destination-out";
+    context.beginPath();
+    context.arc(x, y, 15, 0, Math.PI * 2);
+    context.fill();
+
+    measureReveal();
+  };
+
+  const handlePointerDown = (event) => {
+    if (locked || revealed) {
+      return;
+    }
+
+    scratchingRef.current = true;
+    event.currentTarget.setPointerCapture(event.pointerId);
+
+    if (!startedRef.current) {
+      startedRef.current = true;
+      onScratchStart();
+    }
+
+    scratch(event);
+  };
+
+  const handlePointerMove = (event) => {
+    if (scratchingRef.current) {
+      scratch(event);
+    }
+  };
+
+  const handlePointerUp = (event) => {
+    scratchingRef.current = false;
+    event.currentTarget.releasePointerCapture(event.pointerId);
+  };
+
+  return (
+    <section className={`scratch-card ${locked ? "scratch-card--locked" : ""}`}>
+      <div className="scratch-card__copy">
+        <p className="scratch-card__eyebrow">{eyebrow}</p>
+        <h2>{title}</h2>
+        <p>{description}</p>
+      </div>
+
+      <div
+        ref={containerRef}
+        className={`scratch-card__surface ${revealed && !locked ? "scratch-card__surface--revealed" : ""}`}
+      >
+        <div className={`scratch-card__result ${revealed && !locked ? "scratch-card__result--visible" : ""}`}>
+          {locked ? (
+            <div className="scratch-card__status">
+              <span className="scratch-card__badge">Locked</span>
+              <p>{lockedMessage}</p>
+            </div>
+          ) : loading ? (
+            <div className="scratch-card__status">
+              <span className="scratch-card__badge">Finding</span>
+              <p>Checking the best match for your order...</p>
+            </div>
+          ) : error ? (
+            <div className="scratch-card__status">
+              <span className="scratch-card__badge scratch-card__badge--error">Oops</span>
+              <p>{error}</p>
+            </div>
+          ) : content ? (
+            <div className="scratch-card__content">{content}</div>
+          ) : (
+            <div className="scratch-card__status">
+              <span className="scratch-card__badge">No offer</span>
+              <p>{emptyMessage}</p>
+            </div>
+          )}
+        </div>
+
+        {!locked && !revealed && (
+          <div className="scratch-card__tease">
+            <span className="scratch-card__badge">Scratch Card</span>
+            <p>{startedRef.current ? "Keep scratching to see the surprise." : "Use your finger to reveal it."}</p>
+          </div>
+        )}
+
+        {!locked && !revealed && (
+          <canvas
+            ref={canvasRef}
+            className="scratch-card__canvas"
+            onPointerDown={handlePointerDown}
+            onPointerMove={handlePointerMove}
+            onPointerUp={handlePointerUp}
+            onPointerCancel={handlePointerUp}
+          />
+        )}
+      </div>
+    </section>
+  );
+}
+
 function App() {
   const [menu, setMenu] = useState([]);
   const [selectedItems, setSelectedItems] = useState([]);
-  const [search, setSearch] = useState("");
   const [activeSection, setActiveSection] = useState("All");
-  const [loadingMenu, setLoadingMenu] = useState(true);
-  const [loadingRecommendations, setLoadingRecommendations] = useState(false);
+  const [search, setSearch] = useState("");
   const [screenError, setScreenError] = useState("");
+  const [recommendedOffer, setRecommendedOffer] = useState(null);
+  const [acceptedOffer, setAcceptedOffer] = useState(false);
+  const [recommendationLoading, setRecommendationLoading] = useState(false);
+  const [freeLoading, setFreeLoading] = useState(false);
   const [recommendationError, setRecommendationError] = useState("");
-  const [basketInsight, setBasketInsight] = useState(null);
-  const [recommendations, setRecommendations] = useState([]);
-  const [appliedOffer, setAppliedOffer] = useState(null);
+  const [freeError, setFreeError] = useState("");
+  const [recommendationResetKey, setRecommendationResetKey] = useState(0);
+  const [freeResetKey, setFreeResetKey] = useState(0);
 
   useEffect(() => {
     let active = true;
@@ -29,73 +260,20 @@ function App() {
         return response.json();
       })
       .then((data) => {
-        if (!active) {
-          return;
+        if (active) {
+          setMenu(data);
         }
-        setMenu(data);
-        setLoadingMenu(false);
       })
       .catch(() => {
-        if (!active) {
-          return;
+        if (active) {
+          setScreenError("Backend is not running or the menu could not be loaded.");
         }
-        setScreenError("The backend menu could not be loaded.");
-        setLoadingMenu(false);
       });
 
     return () => {
       active = false;
     };
   }, []);
-
-  useEffect(() => {
-    if (selectedItems.length === 0) {
-      setRecommendations([]);
-      setBasketInsight(null);
-      setRecommendationError("");
-      setAppliedOffer(null);
-      return;
-    }
-
-    let active = true;
-    setLoadingRecommendations(true);
-    setRecommendationError("");
-
-    fetch(apiUrl("/recommend"), {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ items: selectedItems }),
-    })
-      .then((response) => {
-        if (!response.ok) {
-          throw new Error("Failed to load recommendations");
-        }
-        return response.json();
-      })
-      .then((data) => {
-        if (!active) {
-          return;
-        }
-        setBasketInsight(data.basket ?? null);
-        setRecommendations(data.recommendations ?? []);
-      })
-      .catch(() => {
-        if (!active) {
-          return;
-        }
-        setRecommendationError("Recommendations could not be generated.");
-        setRecommendations([]);
-      })
-      .finally(() => {
-        if (active) {
-          setLoadingRecommendations(false);
-        }
-      });
-
-    return () => {
-      active = false;
-    };
-  }, [selectedItems]);
 
   const sectionOptions = useMemo(() => {
     const sections = Array.from(new Set(menu.map((item) => item.section))).sort();
@@ -106,9 +284,8 @@ function App() {
     const query = search.trim().toLowerCase();
     return menu.filter((item) => {
       const matchesSection = activeSection === "All" || item.section === activeSection;
-      const haystack = `${item.item} ${item.section} ${item.role} ${item.cuisine}`.toLowerCase();
-      const matchesSearch = !query || haystack.includes(query);
-      return matchesSection && matchesSearch;
+      const haystack = `${item.item} ${item.section}`.toLowerCase();
+      return matchesSection && (!query || haystack.includes(query));
     });
   }, [activeSection, menu, search]);
 
@@ -122,258 +299,313 @@ function App() {
     }, {});
   }, [filteredMenu]);
 
-  const menuLookup = useMemo(() => {
+  const priceMap = useMemo(() => {
     return menu.reduce((accumulator, item) => {
-      accumulator[item.item] = item;
+      accumulator[item.item] = Number(item.price) || 0;
       return accumulator;
     }, {});
   }, [menu]);
 
-  const selectedMenuItems = selectedItems
-    .map((itemName) => menuLookup[itemName])
-    .filter(Boolean);
+  const getPrice = (item) => priceMap[item] ?? 0;
 
-  const selectedBaseTotal = selectedMenuItems.reduce((sum, item) => sum + Number(item.price || 0), 0);
-  const appliedAddOnTotal = appliedOffer ? Number(appliedOffer.addon_price || 0) : 0;
-  const finalTotal = selectedBaseTotal + appliedAddOnTotal;
-
-  const toggleSelection = (itemName) => {
-    setAppliedOffer(null);
-    setSelectedItems((currentItems) =>
-      currentItems.includes(itemName)
-        ? currentItems.filter((current) => current !== itemName)
-        : [...currentItems, itemName]
-    );
+  const resetOfferFlow = () => {
+    setRecommendedOffer(null);
+    setAcceptedOffer(false);
+    setRecommendationError("");
+    setFreeError("");
+    setRecommendationLoading(false);
+    setFreeLoading(false);
+    setRecommendationResetKey((value) => value + 1);
+    setFreeResetKey((value) => value + 1);
   };
 
-  const previewOffer = recommendations[0] || null;
+  const handleSelect = (item) => {
+    setScreenError("");
+    resetOfferFlow();
+
+    setSelectedItems((current) => {
+      if (current.includes(item)) {
+        return current.filter((entry) => entry !== item);
+      }
+      return [...current, item];
+    });
+  };
+
+  const loadRecommendation = async () => {
+    if (recommendationLoading || selectedItems.length === 0) {
+      return;
+    }
+
+    setRecommendationLoading(true);
+    setRecommendationError("");
+
+    try {
+      const response = await fetch(apiUrl("/recommend"), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ items: selectedItems }),
+      });
+
+      if (!response.ok) {
+        throw new Error("Could not fetch recommendation.");
+      }
+
+      const data = await response.json();
+      setRecommendedOffer((data.recommendations || [])[0] || null);
+      setAcceptedOffer(false);
+      setFreeResetKey((value) => value + 1);
+    } catch {
+      setRecommendationError("Could not fetch recommendation.");
+      setRecommendedOffer(null);
+    } finally {
+      setRecommendationLoading(false);
+    }
+  };
+
+  const loadFreeItem = async () => {
+    if (freeLoading || !recommendedOffer) {
+      return;
+    }
+
+    setFreeLoading(true);
+    setFreeError("");
+
+    try {
+      const response = await fetch(apiUrl("/free"), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ items: selectedItems }),
+      });
+
+      if (!response.ok) {
+        throw new Error("Could not fetch free item.");
+      }
+
+      const data = await response.json();
+      if (!data.free) {
+        throw new Error("No free item.");
+      }
+    } catch {
+      setFreeError("Could not fetch free item.");
+    } finally {
+      setFreeLoading(false);
+    }
+  };
+
+  const selectedTotal = selectedItems.reduce((sum, item) => sum + getPrice(item), 0);
+  const addonTotal = acceptedOffer && recommendedOffer ? recommendedOffer.addon_price : 0;
+  const finalTotal = selectedTotal + addonTotal;
+
+  const baseBillItems = selectedItems.map((item) => ({
+    name: item,
+    type: "Selected",
+    price: getPrice(item),
+  }));
+
+  const billItems = [
+    ...baseBillItems,
+    ...(acceptedOffer && recommendedOffer
+      ? [{ name: recommendedOffer.addon, type: "Recommended", price: recommendedOffer.addon_price }]
+      : []),
+    ...(acceptedOffer && recommendedOffer
+      ? [{ name: recommendedOffer.free_item, type: "Free", price: 0 }]
+      : []),
+  ];
 
   return (
     <main className="app-shell">
       <section className="hero">
         <div className="hero__copy">
-          <p className="hero__eyebrow">Restaurant Offer Engine</p>
-          <h1>Recommend profitable add-ons with a free delight that still keeps the table margin healthy.</h1>
+          <p className="hero__eyebrow">Welcome To Navras</p>
+          <h1>Pick your dishes and scratch to unlock a special recommendation and a free treat.</h1>
           <p className="hero__text">
-            Select dishes from the real menu, and the app will suggest paid items that improve the meal
-            experience while attaching a low-cost complimentary item customers love.
+            Choose what you want to order. If you like our recommendation and add it to your meal, your free item joins the order automatically.
           </p>
         </div>
 
         <div className="hero__panel">
-          <div className="metric">
-            <span className="metric__label">Selected dishes</span>
-            <strong>{selectedItems.length}</strong>
+          <span className="hero__panel-label">Your current selection</span>
+          <div className="hero__selection">
+            {selectedItems.length > 0 ? selectedItems.join(", ") : "No dishes selected yet"}
           </div>
-          <div className="metric">
-            <span className="metric__label">Base order</span>
-            <strong>{formatPrice(selectedBaseTotal)}</strong>
-          </div>
-          <div className="metric">
-            <span className="metric__label">Best freebie plan</span>
-            <strong>{previewOffer ? previewOffer.free_item : "Pick dishes first"}</strong>
-          </div>
-          <p className="hero__panel-note">
-            The profit numbers are planning estimates based on dish-type food cost bands, so the restaurant can
-            use freebies carefully instead of giving away margin blindly.
-          </p>
+          <p className="hero__panel-note">Scratch both cards to discover what pairs best with your meal today.</p>
         </div>
       </section>
 
-      <section className="workspace">
-        <div className="workspace__main">
-          <section className="panel panel--menu">
-            <div className="panel__heading">
-              <div>
-                <p className="section-label">Menu selection</p>
-                <h2>Build the customer basket</h2>
-              </div>
-              <div className="menu-tools">
-                <input
-                  type="search"
-                  value={search}
-                  onChange={(event) => setSearch(event.target.value)}
-                  placeholder="Search dosa, paneer, soup..."
-                />
-              </div>
-            </div>
+      <section className="menu-panel">
+        <div className="panel-top">
+          <div>
+            <p className="section-heading__eyebrow">Menu</p>
+            <h2>Choose your dishes</h2>
+          </div>
 
-            <div className="section-pills">
-              {sectionOptions.map((section) => (
-                <button
-                  key={section}
-                  type="button"
-                  className={`section-pill ${activeSection === section ? "section-pill--active" : ""}`}
-                  onClick={() => setActiveSection(section)}
-                >
-                  {section}
-                </button>
-              ))}
-            </div>
-
-            {screenError && <p className="app-error">{screenError}</p>}
-            {loadingMenu && <p className="app-note">Loading menu...</p>}
-
-            {!loadingMenu &&
-              Object.entries(groupedMenu).map(([section, items]) => (
-                <div key={section} className="menu-group">
-                  <div className="menu-group__heading">
-                    <h3>{section}</h3>
-                    <span>{items.length} items</span>
-                  </div>
-
-                  <div className="menu-grid">
-                    {items.map((item) => {
-                      const checked = selectedItems.includes(item.item);
-
-                      return (
-                        <button
-                          key={item.item}
-                          type="button"
-                          className={`menu-card ${checked ? "menu-card--selected" : ""}`}
-                          onClick={() => toggleSelection(item.item)}
-                        >
-                          <span className="menu-card__meta">{item.role.replaceAll("_", " ")}</span>
-                          <strong>{item.item}</strong>
-                          <span className="menu-card__price">{formatPrice(item.price)}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              ))}
-
-            {!loadingMenu && filteredMenu.length === 0 && (
-              <p className="app-note">No items matched the current filter.</p>
-            )}
-          </section>
+          <input
+            className="search-input"
+            type="search"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder="Search dosa, paneer, soup..."
+          />
         </div>
 
-        <aside className="workspace__side">
-          <section className="panel">
-            <p className="section-label">Selected order</p>
-            <h2>Basket summary</h2>
-            <div className="summary-list">
-              {selectedMenuItems.length > 0 ? (
-                selectedMenuItems.map((item) => (
-                  <div key={item.item} className="summary-row">
-                    <div>
-                      <strong>{item.item}</strong>
-                      <span>{item.section}</span>
-                    </div>
-                    <strong>{formatPrice(item.price)}</strong>
-                  </div>
-                ))
-              ) : (
-                <p className="app-note">Select dishes to generate offers.</p>
-              )}
+        <div className="section-tabs">
+          {sectionOptions.map((section) => (
+            <button
+              key={section}
+              type="button"
+              className={`section-tab ${activeSection === section ? "section-tab--active" : ""}`}
+              onClick={() => setActiveSection(section)}
+            >
+              {section}
+            </button>
+          ))}
+        </div>
+
+        {screenError && <p className="app-error">{screenError}</p>}
+
+        {Object.entries(groupedMenu).map(([section, items]) => (
+          <div key={section} className="menu-section">
+            <div className="menu-section__top">
+              <h3>{section}</h3>
+              <span>{items.length} items</span>
             </div>
-          </section>
 
-          <section className="panel">
-            <p className="section-label">AI offer plan</p>
-            <h2>Recommended bundles</h2>
-            {loadingRecommendations && <p className="app-note">Calculating best add-ons...</p>}
-            {recommendationError && <p className="app-error">{recommendationError}</p>}
-            {!loadingRecommendations && selectedItems.length === 0 && (
-              <p className="app-note">Choose at least one menu item to unlock the recommendation engine.</p>
-            )}
-            {!loadingRecommendations && selectedItems.length > 0 && recommendations.length === 0 && !recommendationError && (
-              <p className="app-note">No profitable offer bundle was found for the current basket.</p>
-            )}
+            <div className="menu-grid">
+              {items.map((item) => {
+                const checked = selectedItems.includes(item.item);
 
-            <div className="offer-stack">
-              {recommendations.map((offer) => {
-                const active = appliedOffer?.addon === offer.addon;
                 return (
-                  <article key={offer.addon} className={`offer-card ${active ? "offer-card--active" : ""}`}>
-                    <div className="offer-card__top">
-                      <span className="offer-card__tag">{offer.strategy_tag}</span>
-                      <strong>{offer.addon}</strong>
-                      <span className="offer-card__price">{formatPrice(offer.addon_price)}</span>
-                    </div>
-
-                    <p className="offer-card__reason">{offer.reason}</p>
-
-                    <div className="offer-card__gift">
-                      <span>Free with this offer</span>
-                      <strong>{offer.free_item}</strong>
-                    </div>
-
-                    <div className="offer-card__economics">
-                      <div>
-                        <span>Gross margin estimate</span>
-                        <strong>{formatPrice(offer.gross_margin_value)}</strong>
-                      </div>
-                      <div>
-                        <span>Freebie cost estimate</span>
-                        <strong>{formatPrice(offer.free_item_est_cost)}</strong>
-                      </div>
-                      <div>
-                        <span>Profit after free item</span>
-                        <strong>{formatPrice(offer.estimated_profit_after_free)}</strong>
-                      </div>
-                    </div>
-
-                    <button type="button" className="apply-button" onClick={() => setAppliedOffer(offer)}>
-                      {active ? "Applied to bill" : "Apply this bundle"}
-                    </button>
-                  </article>
+                  <label key={item.item} className={`menu-card ${checked ? "menu-card--selected" : ""}`}>
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={() => handleSelect(item.item)}
+                    />
+                    <strong>{item.item}</strong>
+                    <span className="menu-card__price">{formatPrice(item.price)}</span>
+                  </label>
                 );
               })}
             </div>
-          </section>
+          </div>
+        ))}
+      </section>
 
-          <section className="panel panel--bill">
-            <p className="section-label">Customer-facing bill</p>
-            <h2>Final order preview</h2>
-            <div className="bill-box">
-              <div className="bill-box__section">
-                <span className="bill-box__title">Base dishes</span>
-                <p>{selectedItems.length > 0 ? selectedItems.join(", ") : "None selected yet."}</p>
+      <section className="scratch-grid">
+        <ScratchCard
+          eyebrow="Scratch One"
+          title="Recommended for your meal"
+          description="Scratch here to reveal the dish we think pairs best with your current order."
+          locked={selectedItems.length === 0}
+          lockedMessage="Select at least one dish first."
+          loading={recommendationLoading}
+          error={recommendationError}
+          emptyMessage="No recommendation found for this order yet."
+          coverLabel="Scratch For Recommendation"
+          coverAccent="#c88c3e"
+          onScratchStart={loadRecommendation}
+          resetKey={recommendationResetKey}
+          content={
+            recommendedOffer ? (
+              <>
+                <span className="scratch-card__badge">{recommendedOffer.strategy_tag}</span>
+                <div className="scratch-card__offer">
+                  <strong>{recommendedOffer.addon}</strong>
+                  <span>{formatPrice(recommendedOffer.addon_price)}</span>
+                </div>
+                <p>{recommendedOffer.reason}</p>
+              </>
+            ) : null
+          }
+        />
+
+        <ScratchCard
+          eyebrow="Scratch Two"
+          title="Your complimentary item"
+          description="Scratch to preview the free item. It gets added only if you also choose our recommendation."
+          locked={!recommendedOffer}
+          lockedMessage="Reveal the recommendation first."
+          loading={freeLoading}
+          error={freeError}
+          emptyMessage="No free item is ready yet."
+          coverLabel="Scratch For Free Item"
+          coverAccent="#d06a4d"
+          onScratchStart={loadFreeItem}
+          resetKey={freeResetKey}
+          content={
+            recommendedOffer ? (
+              <>
+                <span className="scratch-card__badge">Free with recommendation</span>
+                <div className="scratch-card__offer">
+                  <strong>{recommendedOffer.free_item}</strong>
+                  <span>Complimentary</span>
+                </div>
+                <p>Add the recommended dish to claim this free item.</p>
+              </>
+            ) : null
+          }
+        />
+      </section>
+
+      {recommendedOffer && (
+        <section className="offer-panel">
+          <div className="offer-panel__copy">
+            <p className="section-heading__eyebrow">Special Offer</p>
+            <h2>Add this recommendation to unlock your free item</h2>
+            <p>
+              Add <strong>{recommendedOffer.addon}</strong> for {formatPrice(recommendedOffer.addon_price)} and get <strong>{recommendedOffer.free_item}</strong> complimentary.
+            </p>
+          </div>
+
+          <button
+            type="button"
+            className={`offer-button ${acceptedOffer ? "offer-button--selected" : ""}`}
+            onClick={() => setAcceptedOffer((value) => !value)}
+          >
+            {acceptedOffer ? "Recommendation added to order" : "Add recommendation to order"}
+          </button>
+        </section>
+      )}
+
+      <section className="bill-panel">
+        <div className="bill-panel__top">
+          <div>
+            <p className="section-heading__eyebrow">Bill</p>
+            <h2>Your order summary</h2>
+          </div>
+          <strong className="bill-panel__total">{formatPrice(finalTotal)}</strong>
+        </div>
+
+        <div className="bill-items">
+          {billItems.length > 0 ? (
+            billItems.map((entry) => (
+              <div key={`${entry.type}-${entry.name}`} className="bill-items__row">
+                <div>
+                  <span className="bill-items__name">{entry.name}</span>
+                  <span className="bill-items__type">{entry.type}</span>
+                </div>
+                <strong>{entry.type === "Free" ? "Free" : formatPrice(entry.price)}</strong>
               </div>
+            ))
+          ) : (
+            <p className="bill-empty">Select dishes to start your order.</p>
+          )}
+        </div>
 
-              <div className="bill-box__section">
-                <span className="bill-box__title">Recommended paid add-on</span>
-                <p>{appliedOffer ? `${appliedOffer.addon} (${formatPrice(appliedOffer.addon_price)})` : "No add-on selected."}</p>
-              </div>
-
-              <div className="bill-box__section">
-                <span className="bill-box__title">Complimentary item</span>
-                <p>{appliedOffer ? `${appliedOffer.free_item} - complimentary` : "No complimentary item yet."}</p>
-              </div>
-
-              <div className="bill-total">
-                <div className="bill-total__row">
-                  <span>Base order total</span>
-                  <strong>{formatPrice(selectedBaseTotal)}</strong>
-                </div>
-                <div className="bill-total__row">
-                  <span>Applied add-on</span>
-                  <strong>{formatPrice(appliedAddOnTotal)}</strong>
-                </div>
-                <div className="bill-total__row bill-total__row--discount">
-                  <span>Complimentary item discount</span>
-                  <strong>{formatPrice(0)}</strong>
-                </div>
-                <div className="bill-total__row bill-total__row--final">
-                  <span>Total to pay</span>
-                  <strong>{formatPrice(finalTotal)}</strong>
-                </div>
-              </div>
-
-              {basketInsight && (
-                <div className="insight-box">
-                  <span className="bill-box__title">Basket insight</span>
-                  <p>
-                    {basketInsight.selected_count} dishes selected across {basketInsight.sections.join(", ") || "the menu"}.
-                  </p>
-                  <p>Current basket value: {formatPrice(basketInsight.selected_total)}</p>
-                </div>
-              )}
-            </div>
-          </section>
-        </aside>
+        <div className="bill-totals">
+          <div className="bill-totals__row">
+            <span>Selected dishes</span>
+            <strong>{formatPrice(selectedTotal)}</strong>
+          </div>
+          <div className="bill-totals__row">
+            <span>Recommended add-on</span>
+            <strong>{formatPrice(addonTotal)}</strong>
+          </div>
+          <div className="bill-totals__row bill-totals__row--total">
+            <span>Total to pay</span>
+            <strong>{formatPrice(finalTotal)}</strong>
+          </div>
+        </div>
       </section>
     </main>
   );

@@ -55,7 +55,7 @@ test("renders the restaurant offer engine", async () => {
 
   expect(
     screen.getByRole("heading", {
-      name: /recommend profitable add-ons with a free delight/i,
+      name: /pick your dishes and scratch to unlock a special recommendation/i,
     })
   ).toBeInTheDocument();
 
@@ -63,5 +63,5 @@ test("renders the restaurant offer engine", async () => {
     expect(screen.getByText(/masala dosa/i)).toBeInTheDocument();
   });
 
-  expect(screen.getByText(/build the customer basket/i)).toBeInTheDocument();
+  expect(screen.getByText(/choose your dishes/i)).toBeInTheDocument();
 });

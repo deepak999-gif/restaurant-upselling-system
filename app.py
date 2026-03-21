@@ -7,7 +7,8 @@ import os
 import qrcode
 import socket
 
-from menu_data import MENU_ITEMS, build_recommendations
+from menu_data import MENU_ITEMS
+from recommendation import build_recommendations
 
 app = FastAPI()
 
