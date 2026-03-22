@@ -1,10 +1,14 @@
 :root {
-  --bg-top: #f6ca7b;
-  --bg-bottom: #d98646;
-  --panel-bg: #fff5e8;
-  --text-main: #341c0f;
-  --text-soft: #5e3d28;
-  --text-muted: #8a5b3a;
+  --bg-top: #f2d7a0;
+  --bg-bottom: #b76531;
+  --panel-bg: #fff6ea;
+  --text-main: #30180d;
+  --text-soft: #5a3925;
+  --text-muted: #8d603f;
+  --gold: #c6923a;
+  --gold-soft: #efd7a3;
+  --terracotta: #a6522b;
+  --wine: #6e2f24;
 }
 
 * {
@@ -19,9 +23,10 @@ body {
   margin: 0;
   font-family: "Segoe UI", "Trebuchet MS", sans-serif;
   background:
-    radial-gradient(circle at top left, rgba(255, 247, 225, 0.7), transparent 26%),
-    radial-gradient(circle at top right, rgba(255, 228, 178, 0.48), transparent 24%),
-    radial-gradient(circle at bottom right, rgba(129, 46, 11, 0.12), transparent 26%),
+    radial-gradient(circle at top left, rgba(255, 247, 225, 0.72), transparent 24%),
+    radial-gradient(circle at top right, rgba(255, 221, 163, 0.42), transparent 24%),
+    radial-gradient(circle at bottom right, rgba(110, 47, 36, 0.16), transparent 26%),
+    linear-gradient(135deg, rgba(255, 255, 255, 0.12) 25%, transparent 25%) 0 0 / 22px 22px,
     linear-gradient(180deg, var(--bg-top), var(--bg-bottom));
   background-attachment: fixed;
   -webkit-font-smoothing: antialiased;
@@ -35,10 +40,12 @@ body::before {
   inset: 0;
   pointer-events: none;
   background-image:
-    linear-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.08) 1px, transparent 1px);
-  background-size: 28px 28px;
-  mask-image: radial-gradient(circle at center, black 42%, transparent 88%);
+    radial-gradient(circle at 20% 12%, rgba(255, 246, 219, 0.18), transparent 16%),
+    radial-gradient(circle at 78% 18%, rgba(198, 146, 58, 0.12), transparent 18%),
+    linear-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+  background-size: auto, auto, 30px 30px, 30px 30px;
+  mask-image: radial-gradient(circle at center, black 40%, transparent 88%);
 }
 
 button,

@@ -468,27 +468,27 @@ function App() {
     <main className="app-shell">
       <section className="hero">
         <div className="hero__copy">
-          <p className="hero__eyebrow">Welcome To Navras</p>
-          <h1>Pick your dishes and scratch to unlock a special recommendation and a free treat.</h1>
+          <p className="hero__eyebrow">Navras Signature Table Experience</p>
+          <h1>Discover a premium dining journey at Navras with curated pairings and a delightful complimentary surprise.</h1>
           <p className="hero__text">
-            Choose what you want to order. If you like our recommendation and add it to your meal, your free item joins the order automatically.
+            Choose your favorites from the Navras menu, then unveil a specially selected pairing and an exclusive complimentary indulgence crafted for your table.
           </p>
         </div>
 
         <div className="hero__panel">
-          <span className="hero__panel-label">Your current selection</span>
+          <span className="hero__panel-label">Your Navras selections</span>
           <div className="hero__selection">
-            {selectedItems.length > 0 ? selectedItems.join(", ") : "No dishes selected yet"}
+            {selectedItems.length > 0 ? selectedItems.join(", ") : "Select your first Navras delicacy to begin"}
           </div>
-          <p className="hero__panel-note">Scratch both cards to discover what pairs best with your meal today.</p>
+          <p className="hero__panel-note">Reveal both cards to discover what the Navras kitchen recommends for a more memorable meal.</p>
         </div>
       </section>
 
       <section className="menu-panel">
         <div className="panel-top">
           <div>
-            <p className="section-heading__eyebrow">Menu</p>
-            <h2>Choose your dishes with a sideways swipe</h2>
+            <p className="section-heading__eyebrow">Navras Menu</p>
+            <h2>Browse the menu with a smooth sideways glide</h2>
           </div>
 
           <input
@@ -496,7 +496,7 @@ function App() {
             type="search"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
-            placeholder="Search dosa, paneer, soup..."
+            placeholder="Search dosa, paneer, soup, thali..."
           />
         </div>
 
@@ -526,7 +526,7 @@ function App() {
               >
                 <span>{section}</span>
                 <strong>{items.length} dishes</strong>
-                <p>Open this lane to swipe through dishes.</p>
+                <p>Open this collection to explore the Navras selections in style.</p>
               </button>
             ))}
           </div>
@@ -535,7 +535,7 @@ function App() {
             <div className="menu-lane__top">
               <div>
                 <h3>{activeSection}</h3>
-                <span>{visibleItems.length} dishes in this lane</span>
+                <span>{visibleItems.length} Navras dishes in this collection</span>
               </div>
               <div className="menu-lane__actions">
                 <button
@@ -556,7 +556,7 @@ function App() {
             </div>
 
             <div className="menu-rail-hint">
-              Swipe sideways on mobile or use the buttons to browse dishes quickly.
+              Swipe across on mobile or use the controls to explore the menu with ease.
             </div>
 
             <div ref={menuRailRef} className="menu-rail">
@@ -573,7 +573,7 @@ function App() {
                     <span className="menu-card__mini-tag">{item.cuisine.replaceAll("_", " ")}</span>
                     <strong>{item.item}</strong>
                     <span className="menu-card__price">{formatPrice(item.price)}</span>
-                    <span className="menu-card__hint">{checked ? "Added to your order" : "Tap to add this dish"}</span>
+                    <span className="menu-card__hint">{checked ? "Included in your dining selection" : "Tap to add this to your table"}</span>
                   </label>
                 );
               })}
@@ -585,14 +585,14 @@ function App() {
       <section className="scratch-grid">
         <ScratchCard
           eyebrow="Scratch One"
-          title="Recommended for your meal"
-          description="Scratch here to reveal the dish we think pairs best with your current order."
+          title="A Navras pairing selected for your table"
+          description="Scratch to reveal a thoughtfully chosen recommendation designed to complement your current selection."
           locked={selectedItems.length === 0}
-          lockedMessage="Select at least one dish first."
+          lockedMessage="Choose at least one dish from the Navras menu first."
           loading={recommendationLoading}
           error={recommendationError}
-          emptyMessage="No recommendation found for this order yet."
-          coverLabel="Scratch For Recommendation"
+          emptyMessage="A pairing is not ready for this selection yet."
+          coverLabel="Reveal Pairing"
           coverAccent="#c88c3e"
           onScratchStart={loadRecommendation}
           resetKey={recommendationResetKey}
@@ -612,26 +612,26 @@ function App() {
 
         <ScratchCard
           eyebrow="Scratch Two"
-          title="Your complimentary item"
-          description="Scratch to preview the free item. It gets added only if you also choose our recommendation."
+          title="Your complimentary Navras delight"
+          description="Scratch to preview the complimentary treat reserved for guests who add the chef's recommendation."
           locked={!recommendedOffer}
-          lockedMessage="Reveal the recommendation first."
+          lockedMessage="Reveal the chef's pairing first."
           loading={freeLoading}
           error={freeError}
-          emptyMessage="No free item is ready yet."
-          coverLabel="Scratch For Free Item"
+          emptyMessage="Your complimentary treat is not ready yet."
+          coverLabel="Reveal Delight"
           coverAccent="#d06a4d"
           onScratchStart={loadFreeItem}
           resetKey={freeResetKey}
           content={
             recommendedOffer ? (
               <>
-                <span className="scratch-card__badge">Free with recommendation</span>
+                <span className="scratch-card__badge">Complimentary with pairing</span>
                 <div className="scratch-card__offer">
                   <strong>{recommendedOffer.free_item}</strong>
-                  <span>Complimentary</span>
+                  <span>Presented with our recommendation</span>
                 </div>
-                <p>Add the recommended dish to claim this free item.</p>
+                <p>Add the chef's recommended pairing to enjoy this complimentary indulgence.</p>
               </>
             ) : null
           }
@@ -641,10 +641,10 @@ function App() {
       {recommendedOffer && (
         <section className="offer-panel">
           <div className="offer-panel__copy">
-            <p className="section-heading__eyebrow">Special Offer</p>
-            <h2>Add this recommendation to unlock your free item</h2>
+            <p className="section-heading__eyebrow">Navras Chef's Pairing</p>
+            <h2>Add this pairing to unlock your complimentary delight</h2>
             <p>
-              Add <strong>{recommendedOffer.addon}</strong> for {formatPrice(recommendedOffer.addon_price)} and get <strong>{recommendedOffer.free_item}</strong> complimentary.
+              Add <strong>{recommendedOffer.addon}</strong> for {formatPrice(recommendedOffer.addon_price)} and enjoy <strong>{recommendedOffer.free_item}</strong> as our compliment to your table.
             </p>
           </div>
 
@@ -653,7 +653,7 @@ function App() {
             className={`offer-button ${acceptedOffer ? "offer-button--selected" : ""}`}
             onClick={toggleAcceptedOffer}
           >
-            {acceptedOffer ? "Recommendation added to order" : "Add recommendation to order"}
+            {acceptedOffer ? "Chef's pairing added to your table" : "Add chef's pairing"}
           </button>
         </section>
       )}
@@ -661,8 +661,8 @@ function App() {
       <section className="bill-panel">
         <div className="bill-panel__top">
           <div>
-            <p className="section-heading__eyebrow">Bill</p>
-            <h2>Your order summary</h2>
+            <p className="section-heading__eyebrow">Navras Bill Preview</p>
+            <h2>Your table summary</h2>
           </div>
           <strong className="bill-panel__total">{formatPrice(finalTotal)}</strong>
         </div>
@@ -679,7 +679,7 @@ function App() {
               </div>
             ))
           ) : (
-            <p className="bill-empty">Select dishes to start your order.</p>
+            <p className="bill-empty">Select dishes to begin your Navras experience.</p>
           )}
         </div>
 
@@ -689,7 +689,7 @@ function App() {
             <strong>{formatPrice(selectedTotal)}</strong>
           </div>
           <div className="bill-totals__row">
-            <span>Recommended add-on</span>
+            <span>Chef's pairing</span>
             <strong>{formatPrice(addonTotal)}</strong>
           </div>
           <div className="bill-totals__row bill-totals__row--total">

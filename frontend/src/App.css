@@ -30,9 +30,10 @@
   border: 1px solid rgba(95, 52, 20, 0.1);
   border-radius: 30px;
   background:
-    linear-gradient(180deg, rgba(255, 249, 240, 0.96), rgba(255, 238, 214, 0.93)),
+    linear-gradient(180deg, rgba(255, 250, 242, 0.97), rgba(255, 238, 214, 0.93)),
     var(--panel-bg);
-  box-shadow: 0 24px 54px rgba(111, 62, 27, 0.13);
+  box-shadow: 0 28px 68px rgba(111, 62, 27, 0.15);
+  backdrop-filter: blur(8px);
 }
 
 .hero__copy,
@@ -51,7 +52,7 @@
   letter-spacing: 0.18em;
   text-transform: uppercase;
   font-size: 0.76rem;
-  color: var(--text-muted);
+  color: var(--wine);
 }
 
 .hero h1,
@@ -67,6 +68,7 @@
 .hero h1 {
   max-width: 13ch;
   font-size: clamp(2.5rem, 5.4vw, 4.8rem);
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.45);
 }
 
 .hero__text,
@@ -85,22 +87,24 @@
   flex-direction: column;
   justify-content: center;
   background:
-    radial-gradient(circle at top right, rgba(206, 122, 63, 0.24), transparent 40%),
-    linear-gradient(180deg, rgba(255, 250, 243, 0.96), rgba(247, 229, 202, 0.94));
+    radial-gradient(circle at top right, rgba(198, 146, 58, 0.26), transparent 38%),
+    radial-gradient(circle at bottom left, rgba(166, 82, 43, 0.12), transparent 34%),
+    linear-gradient(180deg, rgba(255, 250, 243, 0.97), rgba(247, 229, 202, 0.94));
 }
 
 .hero__panel-label {
   font-size: 0.82rem;
   text-transform: uppercase;
   letter-spacing: 0.16em;
-  color: var(--text-muted);
+  color: var(--wine);
 }
 
 .hero__selection {
   margin-top: 14px;
   padding: 18px;
   border-radius: 22px;
-  background: rgba(255, 255, 255, 0.82);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.88), rgba(255, 247, 232, 0.82));
+  border: 1px solid rgba(198, 146, 58, 0.18);
   font-size: 1.04rem;
   font-weight: 600;
   line-height: 1.55;
@@ -119,8 +123,9 @@
   width: min(320px, 100%);
   padding: 14px 16px;
   border-radius: 16px;
-  border: 1px solid rgba(107, 66, 34, 0.14);
-  background: rgba(255, 255, 255, 0.82);
+  border: 1px solid rgba(107, 66, 34, 0.12);
+  background: rgba(255, 255, 255, 0.86);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5);
 }
 
 .section-tabs {
@@ -142,8 +147,9 @@
 
 .section-tab--active {
   color: #fff8f0;
-  background: linear-gradient(135deg, #9a4d22, #cb7a3d);
+  background: linear-gradient(135deg, var(--wine), var(--terracotta), var(--gold));
   border-color: transparent;
+  box-shadow: 0 12px 24px rgba(110, 47, 36, 0.18);
 }
 
 .menu-overview {
@@ -159,9 +165,9 @@
   text-align: left;
   cursor: pointer;
   background:
-    radial-gradient(circle at top right, rgba(255, 255, 255, 0.82), transparent 46%),
-    linear-gradient(180deg, rgba(255, 247, 234, 0.96), rgba(255, 230, 198, 0.92));
-  box-shadow: 0 14px 24px rgba(111, 62, 27, 0.08);
+    radial-gradient(circle at top right, rgba(255, 255, 255, 0.9), transparent 46%),
+    linear-gradient(180deg, rgba(255, 247, 234, 0.98), rgba(255, 230, 198, 0.92));
+  box-shadow: 0 18px 30px rgba(111, 62, 27, 0.1);
 }
 
 .overview-card span,
@@ -215,6 +221,7 @@
   background: rgba(255, 255, 255, 0.8);
   cursor: pointer;
   color: var(--text-soft);
+  box-shadow: 0 10px 18px rgba(111, 62, 27, 0.08);
 }
 
 .menu-rail-hint {
@@ -250,7 +257,9 @@
   padding: 18px;
   border-radius: 22px;
   border: 1px solid rgba(110, 69, 36, 0.12);
-  background: rgba(255, 255, 255, 0.76);
+  background:
+    radial-gradient(circle at top right, rgba(255, 255, 255, 0.86), transparent 36%),
+    rgba(255, 255, 255, 0.78);
   cursor: pointer;
 }
 
@@ -287,14 +296,14 @@
 
 .menu-card--selected {
   border-color: rgba(179, 95, 51, 0.45);
-  background: linear-gradient(180deg, rgba(255, 241, 225, 0.98), rgba(255, 227, 197, 0.94));
-  box-shadow: 0 16px 30px rgba(179, 95, 51, 0.12);
+  background: linear-gradient(180deg, rgba(255, 244, 224, 0.98), rgba(244, 223, 186, 0.94));
+  box-shadow: 0 20px 34px rgba(166, 82, 43, 0.15);
 }
 
 .menu-card__price,
 .bill-panel__total {
   font-weight: 700;
-  color: #a04d24;
+  color: var(--terracotta);
 }
 
 .scratch-grid {
@@ -314,9 +323,9 @@
   min-height: 250px;
   border-radius: 26px;
   background:
-    radial-gradient(circle at top right, rgba(212, 115, 79, 0.16), transparent 32%),
-    radial-gradient(circle at bottom left, rgba(201, 143, 67, 0.2), transparent 32%),
-    linear-gradient(180deg, #fff8ef, #f5e1c9);
+    radial-gradient(circle at top right, rgba(166, 82, 43, 0.18), transparent 30%),
+    radial-gradient(circle at bottom left, rgba(198, 146, 58, 0.24), transparent 34%),
+    linear-gradient(180deg, #fff9f1, #f3dec1);
 }
 
 .scratch-card__surface--revealed {
@@ -350,8 +359,8 @@
   width: fit-content;
   padding: 7px 12px;
   border-radius: 999px;
-  background: rgba(102, 60, 29, 0.1);
-  color: #754321;
+  background: rgba(110, 47, 36, 0.08);
+  color: var(--wine);
   font-size: 0.76rem;
   font-weight: 700;
   letter-spacing: 0.12em;
@@ -371,13 +380,13 @@
 
 .scratch-card__offer strong {
   font-size: 1.6rem;
-  color: #6c3c1d;
+  color: #5f3017;
 }
 
 .scratch-card__offer span {
   font-size: 1rem;
   font-weight: 700;
-  color: #a04d24;
+  color: var(--terracotta);
 }
 
 .scratch-card__canvas {
@@ -423,8 +432,9 @@
   gap: 18px;
   align-items: center;
   background:
-    radial-gradient(circle at top right, rgba(216, 113, 72, 0.18), transparent 30%),
-    linear-gradient(180deg, rgba(255, 246, 232, 0.97), rgba(255, 228, 198, 0.95));
+    radial-gradient(circle at top right, rgba(198, 146, 58, 0.22), transparent 28%),
+    radial-gradient(circle at bottom left, rgba(110, 47, 36, 0.1), transparent 36%),
+    linear-gradient(180deg, rgba(255, 246, 232, 0.98), rgba(255, 228, 198, 0.95));
 }
 
 .offer-panel__copy {
@@ -436,10 +446,11 @@
   border-radius: 18px;
   padding: 16px 22px;
   cursor: pointer;
-  background: linear-gradient(135deg, #8e421b, #cb7c3f);
+  background: linear-gradient(135deg, var(--wine), var(--terracotta), var(--gold));
   color: #fff7ef;
   font-weight: 700;
   min-width: 260px;
+  box-shadow: 0 18px 28px rgba(110, 47, 36, 0.18);
 }
 
 .offer-button--selected {
@@ -448,6 +459,9 @@
 
 .bill-panel {
   margin-top: 28px;
+  background:
+    radial-gradient(circle at top right, rgba(198, 146, 58, 0.14), transparent 28%),
+    linear-gradient(180deg, rgba(255, 248, 238, 0.98), rgba(247, 229, 202, 0.95));
 }
 
 .bill-items {
@@ -501,6 +515,7 @@
 
 .bill-totals__row--total {
   font-size: 1.08rem;
+  color: var(--wine);
 }
 
 .app-error {
@@ -514,7 +529,16 @@
   .section-tab:hover,
   .offer-button:hover,
   .lane-button:hover {
-    transform: translateY(-2px);
+    transform: translateY(-3px);
+  }
+
+  .hero__copy:hover,
+  .hero__panel:hover,
+  .menu-panel:hover,
+  .scratch-card:hover,
+  .offer-panel:hover,
+  .bill-panel:hover {
+    box-shadow: 0 32px 74px rgba(92, 45, 20, 0.18);
   }
 }
 

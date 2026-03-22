@@ -55,7 +55,7 @@ test("renders the restaurant offer engine", async () => {
 
   expect(
     screen.getByRole("heading", {
-      name: /pick your dishes and scratch to unlock a special recommendation/i,
+      name: /discover a premium dining journey at navras/i,
     })
   ).toBeInTheDocument();
 
@@ -63,5 +63,5 @@ test("renders the restaurant offer engine", async () => {
     expect(screen.getAllByText(/south indian/i).length).toBeGreaterThan(0);
   });
 
-  expect(screen.getByText(/choose your dishes with a sideways swipe/i)).toBeInTheDocument();
+  expect(screen.getByText(/browse the menu with a smooth sideways glide/i)).toBeInTheDocument();
 });
