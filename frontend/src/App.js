@@ -476,11 +476,18 @@ function App() {
         </div>
 
         <div className="hero__panel">
-          <span className="hero__panel-label">Your Navras selections</span>
-          <div className="hero__selection">
-            {selectedItems.length > 0 ? selectedItems.join(", ") : "Select your first Navras delicacy to begin"}
+          <div className="hero__image-shell">
+            <img className="hero__image" src="/navras-interior.png" alt="Navras restaurant interior" />
+            <div className="hero__image-badge">Navras Ambience</div>
           </div>
-          <p className="hero__panel-note">Reveal both cards to discover what the Navras kitchen recommends for a more memorable meal.</p>
+
+          <div className="hero__selection-card">
+            <span className="hero__panel-label">Your Navras selections</span>
+            <div className="hero__selection">
+              {selectedItems.length > 0 ? selectedItems.join(", ") : "Select your first Navras delicacy to begin"}
+            </div>
+            <p className="hero__panel-note">Reveal both cards to discover what the Navras kitchen recommends for a more memorable meal.</p>
+          </div>
         </div>
       </section>
 
@@ -629,9 +636,9 @@ function App() {
                 <span className="scratch-card__badge">Complimentary with pairing</span>
                 <div className="scratch-card__offer">
                   <strong>{recommendedOffer.free_item}</strong>
-                  <span>Presented with our recommendation</span>
+                  <span className="scratch-card__free-line">Absolutely Free with your chef's pairing</span>
                 </div>
-                <p>Add the chef's recommended pairing to enjoy this complimentary indulgence.</p>
+                <p>Add the chef's recommended pairing and this special Navras delight is included at no extra cost.</p>
               </>
             ) : null
           }
@@ -644,7 +651,7 @@ function App() {
             <p className="section-heading__eyebrow">Navras Chef's Pairing</p>
             <h2>Add this pairing to unlock your complimentary delight</h2>
             <p>
-              Add <strong>{recommendedOffer.addon}</strong> for {formatPrice(recommendedOffer.addon_price)} and enjoy <strong>{recommendedOffer.free_item}</strong> as our compliment to your table.
+              Add <strong>{recommendedOffer.addon}</strong> for {formatPrice(recommendedOffer.addon_price)} and enjoy <strong>{recommendedOffer.free_item}</strong> absolutely free as our compliment to your table.
             </p>
           </div>
 
@@ -675,7 +682,9 @@ function App() {
                   <span className="bill-items__name">{entry.name}</span>
                   <span className="bill-items__type">{entry.type}</span>
                 </div>
-                <strong>{entry.type === "Free" ? "Free" : formatPrice(entry.price)}</strong>
+                <strong className={entry.type === "Free" ? "bill-items__free" : ""}>
+                  {entry.type === "Free" ? "FREE" : formatPrice(entry.price)}
+                </strong>
               </div>
             ))
           ) : (
@@ -692,6 +701,12 @@ function App() {
             <span>Chef's pairing</span>
             <strong>{formatPrice(addonTotal)}</strong>
           </div>
+          {acceptedOffer && recommendedOffer && (
+            <div className="bill-totals__row bill-totals__row--free">
+              <span>Complimentary delight</span>
+              <strong>FREE</strong>
+            </div>
+          )}
           <div className="bill-totals__row bill-totals__row--total">
             <span>Total to pay</span>
             <strong>{formatPrice(finalTotal)}</strong>
